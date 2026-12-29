@@ -12,6 +12,15 @@ const BEACON_MARK = "CRUMB1";
 const GAME_MARK = "CRUMB2";
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
+function isLocalAddress(address) {
+  for (const entries of Object.values(os.networkInterfaces())) {
+    for (const item of entries || []) {
+      if (item.family === "IPv4" && item.address === address) return true;
+    }
+  }
+  return address === "127.0.0.1" || address === "0.0.0.0";
+}
+
 function makeLanHost() {
   let httpServer;
   let udp;
@@ -310,6 +319,7 @@ function makeLanHost() {
     running = true;
     udp = dgram.createSocket({ type: "udp4", reuseAddr: true });
     udp.on("message", (buffer, remote) => {
+      if (isLocalAddress(remote.address)) return;
       const text = buffer.toString("utf8");
       if (text.startsWith(GAME_MARK)) {
         takeGame(text.slice(GAME_MARK.length));
