@@ -38,6 +38,8 @@ jobs:
         run: npm run build:web
         env:
           NITRO_PRESET: node-server
+      - name: Render Android WebView entry page
+        run: node scripts/prerender-android-shell.mjs
       - name: Stage web assets for Android
         run: |
           test -f .output/public/index.html
