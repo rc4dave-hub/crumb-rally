@@ -18,7 +18,11 @@
     "productName": "Crumb Rally",
     "executableName": "CrumbRally",
     "asar": true,
-    "files": ["main.cjs"],
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "lan-host.cjs"
+    ],
     "extraResources": [
       {
         "from": "../../.output",
@@ -26,14 +30,28 @@
       }
     ],
     "linux": {
-      "target": [{ "target": "AppImage", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "category": "Game",
       "icon": "icon.png",
       "artifactName": "CrumbRally-2.9.AppImage",
       "synopsis": "Top-down toy-car racing"
     },
     "win": {
-      "target": [{ "target": "portable", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "artifactName": "CrumbRally-2.9.exe",
       "signAndEditExecutable": false
     },
