@@ -523,9 +523,11 @@ export function RaceApp() {
     launchedRef.current = false;
   }
 
-  function attachRoom(world: World, room: string, name: string) {
+  function attachRoom(world: World, room: string, name: string, host?: HostListing) {
     const link: RaceLink = new LanRoom({
-      base: window.location.origin,
+      base: host?.ip && host.port ? `http://${host.ip}:${host.port}` : window.location.origin,
+      host: host?.ip,
+      gamePort: host?.game,
       room,
       selfId,
       name,
@@ -613,18 +615,6 @@ export function RaceApp() {
   }
 
   function enterHost(host: HostListing) {
-    if (crumbLan() && host.ip && host.port && window.location.hostname === "127.0.0.1") {
-      const url = new URL(`http://${host.ip}:${host.port}/`);
-      url.searchParams.set("join", host.room);
-      url.searchParams.set("host", host.hostId);
-      url.searchParams.set("name", profile.name.trim() || "Racer");
-      url.searchParams.set("paint", profile.paint);
-      url.searchParams.set("track", host.track);
-      url.searchParams.set("hostIp", host.ip);
-      url.searchParams.set("game", String(host.game ?? 8789));
-      window.location.assign(url.toString());
-      return;
-    }
     const paint = paintById(profileRef.current.paint);
     const race = createRace(trackById(host.track), [
       {
@@ -660,7 +650,7 @@ export function RaceApp() {
     };
     worldRef.current?.p2p?.close();
     worldRef.current = world;
-    attachRoom(world, host.room, profileRef.current.name.trim() || "Racer");
+    attachRoom(world, host.room, profileRef.current.name.trim() || "Racer", host);
     setRole("guest");
     setScreen("lobby");
     setNetError("");
@@ -692,11 +682,12 @@ export function RaceApp() {
     const paint = params.get("paint") || profileRef.current.paint;
     const track = params.get("track") || profileRef.current.track;
     const hostIp = params.get("hostIp") || undefined;
+    const port = Number(params.get("hostPort")) || (hostIp ? 8787 : undefined);
     const game = Number(params.get("game")) || undefined;
     const next = { ...profileRef.current, name, paint, track };
     profileRef.current = next;
     setProfile(next);
-    enterHost({ hostId, room, name: "Host", track, players: 1, status: "lobby", ip: hostIp, game });
+    enterHost({ hostId, room, name: "Host", track, players: 1, status: "lobby", ip: hostIp, port, game });
   }, []);
 
   function onPeers(peers: PeerInfo[]) {
