@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Lilita One";
+  src: url("/fonts/LilitaOne-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Nunito";
+  src: url("/fonts/Nunito.ttf") format("truetype");
+  font-weight: 600 800;
+  font-display: swap;
+}
+
+@theme {
+  --font-display: "Lilita One", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --font-sans: "Nunito", "Trebuchet MS", sans-serif;
+  --color-bg: #1c130e;
+  --color-surface: #2c1e16;
+  --color-raised: #3d2a1f;
+  --color-fg: #f4ecdf;
+  --color-muted: #c4b09a;
+  --color-primary: #e23b2b;
+  --color-primary-fg: #fff7f2;
+  --color-accent: #f0c14a;
+  --color-accent-fg: #2a1c08;
+  --color-border: #5c4332;
+  --radius: 1rem;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    line-height: 1.45;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  #root {
+    height: 100%;
+  }
+}
+
+@keyframes beacon-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  70% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.beacon-dot {
+  position: relative;
+}
+.beacon-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--color-accent);
+  animation: beacon-pulse 1.6s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .beacon-dot::after {
+    animation: none;
+    opacity: 0.4;
+  }
+}
+
+.toy-press:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.vignette {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-bg) 30%, transparent), transparent 28%, color-mix(in srgb, var(--color-bg) 45%, transparent));
+}

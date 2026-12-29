@@ -1,0 +1,44 @@
+{
+  "name": "crumb-rally",
+  "productName": "Crumb Rally",
+  "version": "2.9.0",
+  "private": true,
+  "description": "Tiny toy cars on the kitchen table.",
+  "author": "Crumb Rally",
+  "main": "main.cjs",
+  "scripts": {
+    "dist": "electron-builder --linux AppImage --win portable"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.crumb.rally",
+    "productName": "Crumb Rally",
+    "executableName": "CrumbRally",
+    "asar": true,
+    "files": ["main.cjs"],
+    "extraResources": [
+      {
+        "from": "../../.output",
+        "to": "output"
+      }
+    ],
+    "linux": {
+      "target": [{ "target": "AppImage", "arch": ["x64"] }],
+      "category": "Game",
+      "icon": "icon.png",
+      "artifactName": "CrumbRally-2.9.AppImage",
+      "synopsis": "Top-down toy-car racing"
+    },
+    "win": {
+      "target": [{ "target": "portable", "arch": ["x64"] }],
+      "artifactName": "CrumbRally-2.9.exe",
+      "signAndEditExecutable": false
+    },
+    "directories": {
+      "output": "/tmp/crumb-dist"
+    }
+  }
+}
