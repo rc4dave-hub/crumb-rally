@@ -65,7 +65,7 @@ jobs:
             runner: windows-latest
             target: --win portable
             artifact: windows-portable
-            path: C:/tmp/crumb-dist/*.exe
+            path: D:/tmp/crumb-dist/*.exe
           - platform: Linux
             runner: ubuntu-latest
             target: --linux AppImage
