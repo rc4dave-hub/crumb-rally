@@ -17,6 +17,10 @@ android {
     buildTypes {
         release {
             minifyEnabled false
+            // Test builds must be installable. Use Android's automatically
+            // generated debug keystore; production releases should use a
+            // dedicated protected signing key instead.
+            signingConfig signingConfigs.debug
         }
     }
 
