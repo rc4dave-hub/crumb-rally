@@ -92,6 +92,11 @@ export class LanRoom implements RaceLink {
   async join(): Promise<void> {
     const hook = window as Window & { __crumbPush?: PushFn };
     hook.__crumbPush = (room, from, to, stamp, raw) => this.takePush(room, from, to, stamp, raw);
+    const native = crumbLan();
+    const host = window.location.hostname;
+    if (native?.connect && host && host !== "127.0.0.1" && host !== "localhost") {
+      linkHost(host, GAME_PORT);
+    }
     await this.poll();
   }
 

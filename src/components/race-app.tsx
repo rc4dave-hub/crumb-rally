@@ -1,4 +1,4 @@
-import { P2PRoom, crumbLan, setLanBase, type PeerInfo, type RaceLink } from "@/lib/multiplayer";
+import { LanRoom, crumbLan, type PeerInfo, type RaceLink } from "@/lib/multiplayer";
 import { ArrowLeft, Flag, Radio, Search, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { botInput } from "@/game/ai";
@@ -426,90 +426,56 @@ export function RaceApp() {
       if (stop) return;
       const world = worldRef.current;
       if (!world || world.mode !== "host") return;
+      const native = crumbLan();
+      if (!native) {
+        setNetError("Local Wi-Fi multiplayer requires the installed app.");
+        return;
+      }
       const humans = world.race.cars.filter((car) => !car.bot).length;
-      const beacon = {
+      native.updateHost(JSON.stringify({
         hostId: world.selfId,
         room: world.room,
         name: profileRef.current.name,
         track: world.race.track.id,
         players: Math.max(1, humans),
         status: world.race.phase === "grid" && screenRef.current === "lobby" ? "lobby" : "racing",
-      };
-      const native = crumbLan();
-      if (native) {
-        native.updateHost(JSON.stringify(beacon));
-        return;
-      }
-      void fetch("/api/beacon", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          op: "pulse",
-          ...beacon,
-          subnet: subnetRef.current,
-        }),
-      }).catch(() => {
-        setNetError("This phone can't announce the race right now.");
-      });
+      }));
     };
     pulse();
     const iv = window.setInterval(pulse, 2000);
     return () => {
       stop = true;
       window.clearInterval(iv);
-      const hostId = worldRef.current?.selfId;
-      if (hostId && !crumbLan()) {
-        void fetch("/api/beacon", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ op: "leave", hostId }),
-          keepalive: true,
-        }).catch(() => {});
-      }
     };
   }, [role]);
 
   useEffect(() => {
     if (screen !== "find") return;
     let stop = false;
-    const look = async () => {
+    const look = () => {
       setFinding(true);
       const native = crumbLan();
-      if (native) {
-        try {
-          const found = JSON.parse(native.scan()) as HostListing[];
-          if (stop) return;
-          setHosts(found.filter((host) => host.hostId && host.hostId !== selfId));
-          setNetError("");
-        } catch {
-          if (!stop) setNetError("Couldn't listen on this Wi-Fi.");
-        } finally {
-          if (!stop) setFinding(false);
+      if (!native) {
+        if (!stop) {
+          setNetError("Local Wi-Fi discovery requires the installed Crumb Rally app. No internet-based discovery is used.");
+          setHosts([]);
+          setFinding(false);
         }
         return;
       }
       try {
-        const params = new URLSearchParams();
-        if (subnetRef.current) params.set("subnet", subnetRef.current);
-        const res = await fetch(`/api/beacon?${params}`);
-        if (!res.ok) throw new Error("bad");
-        const body = (await res.json()) as { hosts: HostListing[] };
+        const found = JSON.parse(native.scan()) as HostListing[];
         if (stop) return;
-        setHosts(body.hosts.filter((host) => host.hostId !== selfId));
+        setHosts(found.filter((host) => host.hostId && host.hostId !== selfId));
         setNetError("");
       } catch {
-        if (!stop) {
-          setNetError(
-            "No beacon yet. The Wi-Fi needs a connection long enough for phones to find each other — browsers can't shout on the air by themselves. The race still runs phone to phone once you're in.",
-          );
-          setHosts([]);
-        }
+        if (!stop) setNetError("Couldn't listen on this Wi-Fi.");
       } finally {
         if (!stop) setFinding(false);
       }
     };
-    void look();
-    const iv = window.setInterval(() => void look(), 1000);
+    look();
+    const iv = window.setInterval(look, 1000);
     return () => {
       stop = true;
       window.clearInterval(iv);
@@ -525,7 +491,6 @@ export function RaceApp() {
     countTimer.current = null;
     worldRef.current?.p2p?.close();
     crumbLan()?.stopHost();
-    setLanBase("");
     worldRef.current = makeDemo(selfId);
     setRole("demo");
     setScreen("title");
@@ -602,11 +567,11 @@ export function RaceApp() {
   }
 
   function attachRoom(world: World, room: string, name: string) {
-    const link: RaceLink = new P2PRoom({
+    const link: RaceLink = new LanRoom({
+      base: window.location.origin,
       room,
       selfId,
       name,
-      iceServers: crumbLan() ? [] : undefined,
       onPeersChanged: (peers) => {
         setLinks(peers);
         onPeers(peers);
@@ -621,6 +586,11 @@ export function RaceApp() {
 
   function hostRace() {
     unlock();
+    const native = crumbLan();
+    if (!native) {
+      setNetError("Local Wi-Fi multiplayer is available in the installed app. Open Crumb Rally on this device to host or find a race.");
+      return;
+    }
     const paint = paintById(profile.paint);
     const track = trackById(profile.track);
     const race = createRace(track, [
@@ -634,10 +604,7 @@ export function RaceApp() {
       },
     ]);
     const room = makeId();
-    const native = crumbLan();
-    if (native) {
-      setLanBase("http://127.0.0.1:8787");
-      native.startHost(
+    native.startHost(
         JSON.stringify({
           hostId: selfId,
           room,
@@ -647,9 +614,6 @@ export function RaceApp() {
           status: "lobby",
         }),
       );
-    } else {
-      setLanBase("");
-    }
     const world: World = {
       mode: "host",
       race,
@@ -699,6 +663,8 @@ export function RaceApp() {
       url.searchParams.set("name", profile.name.trim() || "Racer");
       url.searchParams.set("paint", profile.paint);
       url.searchParams.set("track", host.track);
+      url.searchParams.set("hostIp", host.ip);
+      url.searchParams.set("game", String(host.game ?? 8789));
       window.location.assign(url.toString());
       return;
     }
@@ -768,10 +734,12 @@ export function RaceApp() {
     const name = params.get("name")?.trim() || profileRef.current.name || "Racer";
     const paint = params.get("paint") || profileRef.current.paint;
     const track = params.get("track") || profileRef.current.track;
+    const hostIp = params.get("hostIp") || undefined;
+    const game = Number(params.get("game")) || undefined;
     const next = { ...profileRef.current, name, paint, track };
     profileRef.current = next;
     setProfile(next);
-    enterHost({ hostId, room, name: "Host", track, players: 1, status: "lobby" });
+    enterHost({ hostId, room, name: "Host", track, players: 1, status: "lobby", ip: hostIp, game });
   }, []);
 
   function onPeers(peers: PeerInfo[]) {
