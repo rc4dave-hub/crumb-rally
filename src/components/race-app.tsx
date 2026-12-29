@@ -227,45 +227,6 @@ function makeDemo(selfId: string): World {
   };
 }
 
-function sniffSubnet(): Promise<string | null> {
-  return new Promise((resolve) => {
-    let pc: RTCPeerConnection;
-    try {
-      pc = new RTCPeerConnection({ iceServers: [] });
-    } catch {
-      resolve(null);
-      return;
-    }
-    let found: string | null = null;
-    const finish = () => {
-      try {
-        pc.close();
-      } catch {
-        /* already closed */
-      }
-      resolve(found);
-    };
-    const timer = window.setTimeout(finish, 900);
-    pc.onicecandidate = (event) => {
-      const cand = event.candidate?.candidate ?? "";
-      const match = cand.match(
-        /\b(10\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3})\.\d{1,3}\b/,
-      );
-      if (match?.[1]) {
-        found = match[1];
-        window.clearTimeout(timer);
-        finish();
-      }
-    };
-    try {
-      pc.createDataChannel("b");
-      void pc.createOffer().then((offer) => pc.setLocalDescription(offer)).catch(finish);
-    } catch {
-      finish();
-    }
-  });
-}
-
 function isMsg(data: unknown): data is Msg {
   return !!data && typeof data === "object" && "t" in data;
 }
@@ -277,7 +238,6 @@ export function RaceApp() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mixerRef = useRef<Mixer | null>(null);
   const profileRef = useRef<Profile>(INITIAL_PROFILE);
-  const subnetRef = useRef<string | null>(null);
   const countTimer = useRef<number | null>(null);
   const skipSave = useRef(true);
   const [profile, setProfile] = useState<Profile>(INITIAL_PROFILE);
@@ -332,9 +292,6 @@ export function RaceApp() {
     };
     if (typeof requestIdleCallback === "function") requestIdleCallback(() => check());
     else window.setTimeout(check, 500);
-    void sniffSubnet().then((value) => {
-      subnetRef.current = value;
-    });
     mixerRef.current = createMixer();
     const mixer = mixerRef.current;
     if (!new URLSearchParams(window.location.search).get("join")) worldRef.current = makeDemo(selfId);
