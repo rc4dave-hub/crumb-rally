@@ -35,7 +35,7 @@ jobs:
       - name: Build web app
         run: |
           npm install --no-audit --no-fund
-          node scripts/with-app-env.mjs vite build
+          npm exec -- node scripts/with-app-env.mjs vite build
       - name: Stage web assets for Android
         run: |
           mkdir -p packaging/android/app/src/main/assets
@@ -75,8 +75,8 @@ jobs:
           cache: npm
       - name: Build web app
         run: |
-          npm ci
-          node scripts/with-app-env.mjs vite build
+          npm install --no-audit --no-fund
+          npm exec -- node scripts/with-app-env.mjs vite build
       - name: Install desktop packaging dependencies
         working-directory: packaging/desktop
         run: npm ci
