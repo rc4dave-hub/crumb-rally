@@ -63,6 +63,8 @@ type LanOpts = {
   room: string;
   selfId: string;
   name?: string;
+  host?: string;
+  gamePort?: number;
   onPeersChanged?: (peers: PeerInfo[]) => void;
   onMessage?: (from: string, data: unknown) => void;
 };
@@ -92,6 +94,10 @@ export class LanRoom implements RaceLink {
   async join(): Promise<void> {
     const hook = window as Window & { __crumbPush?: PushFn };
     hook.__crumbPush = (room, from, to, stamp, raw) => this.takePush(room, from, to, stamp, raw);
+    const native = crumbLan();
+    if (native?.connect && this.opts.host) {
+      linkHost(this.opts.host, this.opts.gamePort ?? GAME_PORT);
+    }
     await this.poll();
   }
 
