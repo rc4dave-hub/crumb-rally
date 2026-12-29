@@ -1,0 +1,89 @@
+name: Cross-platform test builds
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "ci/**"]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Build web app
+        run: |
+          npm ci
+          node scripts/with-app-env.mjs vite build
+      - name: Stage web assets for Android
+        run: |
+          mkdir -p packaging/android/app/src/main/assets
+          cp -R .output/public/. packaging/android/app/src/main/assets/
+      - name: Build APK
+        working-directory: packaging/android
+        run: gradle :app:assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crumb-rally-android-apk
+          path: packaging/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  desktop:
+    name: Desktop ${{ matrix.platform }} package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows
+            runner: windows-latest
+            target: --win portable
+            artifact: windows-portable
+            path: C:/tmp/crumb-dist/*.exe
+          - platform: Linux
+            runner: ubuntu-latest
+            target: --linux AppImage
+            artifact: linux-appimage
+            path: /tmp/crumb-dist/*.AppImage
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build web app
+        run: |
+          npm ci
+          node scripts/with-app-env.mjs vite build
+      - name: Install desktop packaging dependencies
+        working-directory: packaging/desktop
+        run: npm ci
+      - name: Package desktop app
+        working-directory: packaging/desktop
+        run: npx electron-builder ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crumb-rally-${{ matrix.artifact }}
+          path: ${{ matrix.path }}
+          if-no-files-found: error
+          retention-days: 30
